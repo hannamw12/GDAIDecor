@@ -50,6 +50,15 @@ jobs:
             unzip -q "$ZIP" -d project
           fi
 
+      # The newest CMake on GitHub's Mac machines trips over the iOS SDKs
+      # ("CMAKE_APPLE_ARCH_SYSROOTS is not the same length"), so iOS uses
+      # an older, stable CMake.
+      - name: Use a stable CMake for iOS
+        if: matrix.config.target == 'iOS'
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.31.0"
+
       - uses: geode-sdk/build-geode-mod@main
         with:
           path: project/ai-decorator
