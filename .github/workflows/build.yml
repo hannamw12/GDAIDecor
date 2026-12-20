@@ -36,7 +36,7 @@ jobs:
     runs-on: ${{ matrix.config.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Unzip the mod
         shell: bash
@@ -59,6 +59,8 @@ jobs:
   package:
     runs-on: ubuntu-latest
     needs: [build]
+    # Pack whatever platforms built, even if one of them failed.
+    if: ${{ !cancelled() }}
     steps:
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
@@ -71,9 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [package]
     # Only the main branch publishes; other branches just build.
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: ${{ !cancelled() && needs.package.result == 'success' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Read the version from mod.json
         id: version
         run: |
