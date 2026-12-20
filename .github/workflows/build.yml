@@ -1,6 +1,7 @@
 name: Build AI Decorator
 
-# Builds the mod from the zip in this repo, then publishes it as a GitHub release.
+# Builds the mod for every platform from the zip in this repo, packs them into
+# one .geode file, then publishes it as a GitHub release.
 # The download page links to the newest release, so it updates by itself.
 
 on:
@@ -13,20 +14,47 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+          - name: iOS
+            os: macos-latest
+            target: iOS
+          - name: Android32
+            os: ubuntu-latest
+            target: Android32
+          - name: Android64
+            os: ubuntu-latest
+            target: Android64
+
+    name: ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Unzip the mod
         shell: bash
         run: |
           rm -rf project && mkdir project
           ZIP=$(ls *.zip | head -n 1)
           echo "Building from $ZIP"
-          7z x "$ZIP" -oproject -y > /dev/null
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z x "$ZIP" -oproject -y > /dev/null
+          else
+            unzip -q "$ZIP" -d project
+          fi
+
       - uses: geode-sdk/build-geode-mod@main
         with:
           path: project/ai-decorator
           combine: true
+          target: ${{ matrix.config.target }}
 
   package:
     runs-on: ubuntu-latest
@@ -60,6 +88,6 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: AI Decorator ${{ steps.version.outputs.tag }}
-          body: "Download **hannalarp.ai-decorator.geode** below, put it in your Geometry Dash `geode/mods` folder and restart the game."
+          body: "Download **hannalarp.ai-decorator.geode** below and put it in your Geometry Dash `geode/mods` folder (on Android, use the Geode launcher's mods folder), then restart the game. Works on Windows, Mac, Android and iOS."
           files: out/*.geode
           make_latest: true
